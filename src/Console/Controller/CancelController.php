@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Webgriffe\Esb\Console\Controller;
 
 use Amp\Beanstalk\BeanstalkClient;
+use Amp\Beanstalk\NotFoundException;
 use function Amp\call;
 use Amp\Http\Server\Request;
 use Amp\Http\Server\Response;
@@ -55,6 +56,17 @@ class CancelController extends AbstractController
             if ($beanstalkId === null) {
                 // No Beanstalk id was ever recorded for this Job (it predates this feature, or it was already
                 // removed from the tube), so there is nothing left in the queue to cancel.
+                return new Response(302, ['Location' => ["/flow/$flow/job/$jobId?cancelled=0"]]);
+            }
+
+            // Beanstalk ids are global across tubes and restart from 1 when beanstalkd restarts without a binlog, so
+            // the stored id may now belong to a completely different Job: only delete it if its body is still ours.
+            try {
+                $beanstalkJobBody = yield $this->beanstalkClient->peek($beanstalkId);
+            } catch (NotFoundException $exception) {
+                $beanstalkJobBody = null;
+            }
+            if ($beanstalkJobBody !== $jobId) {
                 return new Response(302, ['Location' => ["/flow/$flow/job/$jobId?cancelled=0"]]);
             }
 
