@@ -310,6 +310,7 @@ final class QueueManager implements ProducerQueueManagerInterface, WorkerQueueMa
             }
         }
 
+        $beanstalkIdsByUuid = [];
         foreach ($this->getBatch($batchId) as $singleJob) {
             $jobBeanstalkId = yield $this->beanstalkClient->put(
                 $singleJob->getUuid(),
@@ -317,9 +318,9 @@ final class QueueManager implements ProducerQueueManagerInterface, WorkerQueueMa
                 $singleJob->getDelay(),
                 $singleJob->getPriority()
             );
+            $beanstalkIdsByUuid[$singleJob->getUuid()] = $jobBeanstalkId;
             if ($singleJob instanceof Job) {
                 $singleJob->setBeanstalkId($jobBeanstalkId);
-                $this->saveJobBeanstalkId($singleJob, $jobBeanstalkId);
             }
             $this->logger->info(
                 'Successfully enqueued a new Job',
@@ -332,9 +333,23 @@ final class QueueManager implements ProducerQueueManagerInterface, WorkerQueueMa
             );
         }
 
-        // Re-index the batch now that each Job knows its own Beanstalk id, so it can later be cancelled
-        // (deleted from the tube) while still unreserved.
-        yield $this->elasticSearch->bulkIndexJobs($this->getBatch($batchId), $this->flowConfig->getTube());
+        // Store each Job's Beanstalk id so it can later be cancelled (deleted from the tube) while still unreserved.
+        // Only the id is updated: workers may already have reserved and updated some of these Jobs in the meantime.
+        $updateResult = yield $this->elasticSearch->updateJobsBeanstalkId(
+            $beanstalkIdsByUuid,
+            $this->flowConfig->getTube()
+        );
+        if ($updateResult['errors'] === true) {
+            foreach ($updateResult['items'] as $item) {
+                $itemStatusCode = $item['update']['status'] ?? null;
+                if (!$this->isSuccessfulStatusCode($itemStatusCode)) {
+                    $this->logger->warning(
+                        'Could not store the Beanstalk id of a Job in ElasticSearch, it will not be cancellable',
+                        ['bulk_update_response_item' => $item, 'batch_id' => $batchId]
+                    );
+                }
+            }
+        }
 
         $this->clearBatch($batchId);
     }

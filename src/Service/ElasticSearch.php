@@ -66,6 +66,30 @@ class ElasticSearch
     }
 
     /**
+     * Partially updates only the Beanstalk id of the given Jobs, leaving the rest of each document untouched. A full
+     * re-index must be avoided here: once a Job has been put on the tube a worker may have already reserved it and
+     * indexed new events, which a full re-index of the producer's (stale) copy would silently overwrite.
+     *
+     * @param array<array-key, int> $beanstalkIdsByUuid
+     * @param string $indexName
+     * @return Amp\Promise<array<string, mixed>>
+     */
+    public function updateJobsBeanstalkId(array $beanstalkIdsByUuid, string $indexName): Amp\Promise
+    {
+        return Amp\call(function () use ($beanstalkIdsByUuid, $indexName) {
+            $body = [];
+            foreach ($beanstalkIdsByUuid as $uuid => $beanstalkId) {
+                $body[] = ['update' => ['_id' => (string)$uuid]];
+                $body[] = ['doc' => ['beanstalkId' => $beanstalkId]];
+            }
+            if ($body === []) {
+                return ['errors' => false, 'items' => []];
+            }
+            return yield $this->client->bulk($body, $indexName);
+        });
+    }
+
+    /**
      * @param string $uuid
      * @param string $indexName
      * @return Amp\Promise<JobInterface>
