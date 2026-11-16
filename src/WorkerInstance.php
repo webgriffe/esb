@@ -16,6 +16,9 @@ use Webgriffe\Esb\Service\QueueBackendInterface;
 use function Amp\call;
 use function Amp\delay;
 
+/**
+ * @internal
+ */
 final class WorkerInstance implements WorkerInstanceInterface
 {
     /** @var array<int> */
@@ -226,9 +229,8 @@ final class WorkerInstance implements WorkerInstanceInterface
 
             try {
                 if ($workCount >= $this->flowConfig->getWorkerMaxRetry()) {
-                    unset(self::$workCounts[$jobUuid]);
-
                     yield $this->queueBackend->dequeue($job);
+                    unset(self::$workCounts[$jobUuid]);
 
                     $this->logger->error(
                         'A Job reached maximum work retry limit and has been removed from queue.',

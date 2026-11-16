@@ -6,6 +6,9 @@ namespace Webgriffe\Esb;
 
 use Amp\Promise;
 
+/**
+ * @internal
+ */
 interface WorkerInstanceInterface
 {
     /** @return Promise<void> */

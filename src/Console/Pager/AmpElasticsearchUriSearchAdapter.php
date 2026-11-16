@@ -11,6 +11,9 @@ use Webgriffe\AmpElasticsearch\Error as AmpElasticsearchError;
 use Webmozart\Assert\Assert;
 use function Amp\call;
 
+/**
+ * @internal
+ */
 final class AmpElasticsearchUriSearchAdapter implements AsyncPagerAdapterInterface
 {
     /** @var array<string, string|int>  */

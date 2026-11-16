@@ -6,6 +6,9 @@ namespace Webgriffe\Esb\Console\Pager;
 
 use Amp\Promise;
 
+/**
+ * @internal
+ */
 interface AsyncPagerAdapterInterface
 {
     /**

@@ -18,6 +18,8 @@ use Webgriffe\Esb\Service\BatchManagerFactory;
 use Webgriffe\Esb\Service\BeanstalkElasticsearchQueueBackend;
 
 /**
+ * @internal
+ *
  * @phpstan-import-type FlowConfigData from FlowConfig
  */
 final class FlowExtension implements ExtensionInterface, CompilerPassInterface

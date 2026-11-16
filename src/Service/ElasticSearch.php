@@ -18,6 +18,9 @@ use Webgriffe\Esb\Model\Job;
 use Webgriffe\Esb\Model\JobInterface;
 use Webmozart\Assert\Assert;
 
+/**
+ * @internal
+ */
 class ElasticSearch
 {
     private const NO_SHARD_AVAILABLE_INDEX_MAX_RETRY = 10;
@@ -43,14 +46,17 @@ class ElasticSearch
     }
 
     /**
+     * The jobs whose UUID already exists in the index are not overwritten: they are reported as failed items in the
+     * bulk response.
+     *
      * @param JobInterface[] $jobs
      *
-     * @return Promise<null>
+     * @return Promise<array<string, mixed>>
      */
-    public function bulkIndexJobs(array $jobs, string $indexName): Promise
+    public function bulkCreateJobs(array $jobs, string $indexName): Promise
     {
         return Amp\call(function () use ($jobs, $indexName) {
-            return yield from $this->doBulkIndexJobs($jobs, $indexName);
+            return yield from $this->doBulkCreateJobs($jobs, $indexName);
         });
     }
 
@@ -168,11 +174,11 @@ class ElasticSearch
      * @return Generator<Promise<Response>>
      * @throws ExceptionInterface
      */
-    private function doBulkIndexJobs(array $jobs, string $indexName): Generator
+    private function doBulkCreateJobs(array $jobs, string $indexName): Generator
     {
         $body = [];
         foreach ($jobs as $job) {
-            $body[] = ['index' => ['_id' => $job->getUuid()]];
+            $body[] = ['create' => ['_id' => $job->getUuid()]];
             $body[] = (array)$this->normalizer->normalize($job, 'json');
         }
 

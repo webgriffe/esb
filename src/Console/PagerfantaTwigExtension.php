@@ -9,6 +9,9 @@ use Pagerfanta\View\ViewInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
+/**
+ * @internal
+ */
 final class PagerfantaTwigExtension extends AbstractExtension
 {
     public function __construct(

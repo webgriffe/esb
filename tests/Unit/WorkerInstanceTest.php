@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Webgriffe\Esb\Unit;
 
+use Amp\Failure;
 use Amp\PHPUnit\AsyncTestCase;
 use Amp\Promise;
 use Amp\Success;
@@ -59,8 +60,25 @@ class WorkerInstanceTest extends AsyncTestCase
         $this->assertTrue($this->logHandler->hasErrorThatContains('Could not update a Job'));
     }
 
-    private function createWorkerInstance(WorkerInterface $worker, FakeQueueBackend $queueBackend): WorkerInstance
+    public function testAJobKeepsItsWorkCountWhenItCannotBeDequeuedAfterTheMaxRetry(): \Generator
     {
+        $job = new Job(['name' => 'failing']);
+        $queueBackend = new FakeQueueBackend([$job, $job, $job]);
+        $queueBackend->failDequeue = true;
+        $worker = $this->createFailingWorker();
+
+        Promise\rethrow($this->createWorkerInstance($worker, $queueBackend, 2)->boot());
+        yield $queueBackend->drained();
+
+        $this->assertSame([$job], $queueBackend->requeuedJobs);
+        $this->assertTrue($this->logHandler->hasCriticalThatContains('Could not dequeue or release a failed Job'));
+    }
+
+    private function createWorkerInstance(
+        WorkerInterface $worker,
+        FakeQueueBackend $queueBackend,
+        int $maxRetry = 5
+    ): WorkerInstance {
         $this->logHandler = new TestHandler();
         $flowConfig = new FlowConfig(
             'worker_instance_test',
@@ -70,7 +88,7 @@ class WorkerInstanceTest extends AsyncTestCase
                 'es_index_mapping' => null,
                 'es_index_aliases' => null,
                 'producer' => ['service' => 'unused', 'batch_size' => 1000],
-                'worker' => ['service' => 'unused', 'instances' => 1, 'error_retry_delay' => 0, 'max_retry' => 5],
+                'worker' => ['service' => 'unused', 'instances' => 1, 'error_retry_delay' => 0, 'max_retry' => $maxRetry],
                 'dependencies' => [
                     'enabled' => false,
                     'flows' => [],
@@ -107,6 +125,21 @@ class WorkerInstanceTest extends AsyncTestCase
                 $this->workedJobs[] = $job;
 
                 return new Success();
+            }
+        };
+    }
+
+    private function createFailingWorker(): WorkerInterface
+    {
+        return new class() implements WorkerInterface {
+            public function init(): Promise
+            {
+                return new Success();
+            }
+
+            public function work(JobInterface $job): Promise
+            {
+                return new Failure(new \RuntimeException('Work failed'));
             }
         };
     }

@@ -18,6 +18,9 @@ use Webmozart\Assert\Assert;
 
 use function Amp\call;
 
+/**
+ * @internal
+ */
 final class BeanstalkElasticsearchQueueBackend implements QueueBackendInterface
 {
     /**
@@ -156,8 +159,11 @@ final class BeanstalkElasticsearchQueueBackend implements QueueBackendInterface
         return call(function () use ($job, $delay) {
             //Leave the job in Elasticsearch. Only delete it from Beanstalk
             $jobBeanstalkId = $this->getJobBeanstalkId($job);
-            yield $this->beanstalkClient->release($jobBeanstalkId, $delay);
-            $this->forgetJobBeanstalkId($job);
+            try {
+                yield $this->beanstalkClient->release($jobBeanstalkId, $delay);
+            } finally {
+                $this->forgetJobBeanstalkId($job);
+            }
         });
     }
 
@@ -169,8 +175,11 @@ final class BeanstalkElasticsearchQueueBackend implements QueueBackendInterface
         return call(function () use ($job) {
             //Leave the job in Elasticsearch. Only delete it from Beanstalk
             $jobBeanstalkId = $this->getJobBeanstalkId($job);
-            yield $this->beanstalkClient->delete($jobBeanstalkId);
-            $this->forgetJobBeanstalkId($job);
+            try {
+                yield $this->beanstalkClient->delete($jobBeanstalkId);
+            } finally {
+                $this->forgetJobBeanstalkId($job);
+            }
         });
     }
 
@@ -224,24 +233,24 @@ final class BeanstalkElasticsearchQueueBackend implements QueueBackendInterface
             );
 
             $this->logger->debug('Enqueuing jobs batch...');
-            $result = yield $this->elasticSearch->bulkIndexJobs($jobs, $this->flowConfig->getTube());
+            $result = yield $this->elasticSearch->bulkCreateJobs($jobs, $this->flowConfig->getTube());
 
             Assert::isArray($result);
             if (($result['errors'] ?? null) === true) {
                 Assert::keyExists($result, 'items');
                 Assert::isArray($result['items']);
                 foreach ($result['items'] as $item) {
-                    if (!is_array($item) || !is_array($item['index'] ?? null)) {
+                    if (!is_array($item) || !is_array($item['create'] ?? null)) {
                         $this->logger->error(
                             'Unexpected response item in bulk index response',
                             ['bulk_index_response_item' => $item]
                         );
                         continue;
                     }
-                    $itemStatusCode = $item['index']['status'] ?? null;
+                    $itemStatusCode = $item['create']['status'] ?? null;
                     Assert::nullOrInteger($itemStatusCode);
                     if (!$this->isSuccessfulStatusCode($itemStatusCode)) {
-                        $uuid = $item['index']['_id'];
+                        $uuid = $item['create']['_id'];
                         Assert::string($uuid);
                         unset($jobs[$uuid]);
                         $this->logger->error(

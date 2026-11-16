@@ -13,12 +13,14 @@ use Webgriffe\Esb\Model\ProducedJobEvent;
 use Webgriffe\Esb\Service\BatchManagerFactory;
 use Webgriffe\Esb\Service\CronProducersServer;
 use Webgriffe\Esb\Service\HttpProducersServer;
-
 use Webgriffe\Esb\Service\QueueBackendInterface;
 use Webmozart\Assert\Assert;
 
 use function Amp\call;
 
+/**
+ * @internal
+ */
 final class ProducerInstance implements ProducerInstanceInterface
 {
     public function __construct(

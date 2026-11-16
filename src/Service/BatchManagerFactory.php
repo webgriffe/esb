@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Webgriffe\Esb\Service;
 
+/**
+ * @internal
+ */
 final class BatchManagerFactory
 {
     public function __construct(

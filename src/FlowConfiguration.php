@@ -8,6 +8,9 @@ namespace Webgriffe\Esb;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
+/**
+ * @internal
+ */
 final class FlowConfiguration implements ConfigurationInterface
 {
     /**

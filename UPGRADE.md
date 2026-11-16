@@ -52,6 +52,7 @@ The framework still runs on [Amp](https://amphp.org/) version 2: producers and w
 
 * All the worker instances of a flow are now started. In 2.x only the first instance actually ran, regardless of the `instances` worker option. If a flow sets `instances` greater than 1, its jobs are now worked concurrently by that many instances: make sure that the worker can safely run in parallel (shared files or resources, rate-limited APIs, processing order), or set `instances` to 1.
 * Each production run (a repeat interval, a cron tick or an HTTP request) now has its own batch of jobs. If the producer fails, the jobs it produced before the error are still queued at the end of that run. In 2.x they stayed in a batch shared by the whole flow and were only queued by a later run.
+* New jobs are stored in Elasticsearch with the bulk `create` action instead of `index`. A job whose UUID already exists in the index, for example because two production runs produced the same UUID at the same time, no longer overwrites the existing one: it is logged as not indexed and it is not queued.
 
 ### Logging
 
@@ -64,8 +65,7 @@ The framework still runs on [Amp](https://amphp.org/) version 2: producers and w
 These changes only affect you if your code implements, extends or calls the framework classes listed below.
 
 * The queue management has been split into a queue backend and a batch manager:
-  * `Webgriffe\Esb\Service\QueueManager` has been replaced by `Webgriffe\Esb\Service\BeanstalkElasticsearchQueueBackend` (which stores and queues jobs) and `Webgriffe\Esb\Service\BatchManager` (which batches the produced jobs, created through `Webgriffe\Esb\Service\BatchManagerFactory`).
-  * `Webgriffe\Esb\Service\ProducerQueueManagerInterface` has been replaced by `Webgriffe\Esb\Service\BatchManagerInterface`.
+  * `Webgriffe\Esb\Service\QueueManager` and `Webgriffe\Esb\Service\ProducerQueueManagerInterface` have been removed. Their job is now done by internal classes.
   * `Webgriffe\Esb\Service\WorkerQueueManagerInterface` has been replaced by `Webgriffe\Esb\Service\QueueBackendInterface`, which adds the `jobExists()` and `enqueueJobs()` methods.
 * `ProducerInstanceInterface::produceAndQueueJobs()` now returns a promise that resolves to the number of queued jobs instead of `null`.
 * `ProducerInterface::produce()` and `ProducerInstanceInterface::produceAndQueueJobs()` declare the `$data` parameter as `mixed`. Existing implementations without a parameter type keep working.
@@ -76,3 +76,8 @@ These changes only affect you if your code implements, extends or calls the fram
   * The exception classes in the `Webgriffe\Esb\Console\Pager` namespace (`NotValidCurrentPageException`, `OutOfRangeCurrentPageException` and the others) have been removed. Use the ones in the `Pagerfanta\Exception` namespace instead.
   * `AsyncPager` no longer accepts the deprecated boolean arguments of `setCurrentPage()`, and `getAdapter()` returns a Pagerfanta adapter holding the already loaded results instead of the asynchronous adapter.
 * The serializer mapping of the job events uses PHP attributes instead of Doctrine annotations.
+* The following classes are now marked as `@internal`: they are not part of the public API and they may change in any release. If your code uses them, stop using them before upgrading.
+  * `Webgriffe\Esb\ProducerInstance`, `Webgriffe\Esb\WorkerInstance` and `Webgriffe\Esb\WorkerInstanceInterface`.
+  * `Webgriffe\Esb\FlowExtension` and `Webgriffe\Esb\FlowConfiguration`.
+  * `Webgriffe\Esb\Service\ElasticSearch`, whose `bulkIndexJobs()` method has also been removed.
+  * The web console support classes: `Webgriffe\Esb\Console\Controller\AbstractController`, `Webgriffe\Esb\Console\ContainerExtension`, `Webgriffe\Esb\Console\ClassTwigExtension`, `Webgriffe\Esb\Console\PagerfantaTwigExtension`, `Webgriffe\Esb\Console\Pager\AmpElasticsearchUriSearchAdapter` and `Webgriffe\Esb\Console\Pager\AsyncPagerAdapterInterface`.

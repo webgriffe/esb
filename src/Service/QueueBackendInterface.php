@@ -47,7 +47,7 @@ interface QueueBackendInterface
     public function dequeue(JobInterface $job): Promise;
 
     /**
-     * Checks whether a given queue is empty. It can be any queue, not just the one that this queue manager works with.
+     * Checks whether a given queue is empty. It can be any queue, not just the one that this queue backend works with.
      * Returns a promise that resolves to a boolean value
      *
      * @return Promise<bool>

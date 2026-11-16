@@ -11,6 +11,9 @@ use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 
+/**
+ * @internal
+ */
 final class ContainerExtension implements ExtensionInterface, PrependExtensionInterface, CompilerPassInterface
 {
     private const ALIAS = 'console';

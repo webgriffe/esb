@@ -9,6 +9,9 @@ use Webgriffe\Esb\Model\JobInterface;
 
 use function Amp\call;
 
+/**
+ * @internal
+ */
 final class BatchManager implements BatchManagerInterface
 {
     /**
@@ -28,16 +31,13 @@ final class BatchManager implements BatchManagerInterface
     public function enqueue(JobInterface $job): Promise
     {
         return call(function () use ($job) {
-            $jobExists = yield $this->queueBackend->jobExists($job->getUuid());
-            if ($jobExists) {
+            $uuid = $job->getUuid();
+            if (isset($this->batch[$uuid]) || (yield $this->queueBackend->jobExists($uuid))) {
                 throw new \RuntimeException(
-                    sprintf(
-                        'A job with UUID "%s" already exists but this should be a new job.',
-                        $job->getUuid()
-                    )
+                    sprintf('A job with UUID "%s" already exists but this should be a new job.', $uuid)
                 );
             }
-            $this->batch[$job->getUuid()] = $job;
+            $this->batch[$uuid] = $job;
 
             $count = count($this->batch);
             if ($count < $this->batchSize) {

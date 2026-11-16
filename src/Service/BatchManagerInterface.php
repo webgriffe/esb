@@ -7,6 +7,9 @@ namespace Webgriffe\Esb\Service;
 use Amp\Promise;
 use Webgriffe\Esb\Model\JobInterface;
 
+/**
+ * @internal
+ */
 interface BatchManagerInterface
 {
     /**
