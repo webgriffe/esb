@@ -48,6 +48,11 @@ The framework still runs on [Amp](https://amphp.org/) version 2: producers and w
 
 * Symfony YAML and Dependency Injection features that were deprecated in Symfony 4.x and 5.x have been removed. If your configuration triggered deprecation notices with ESB 2.x, fix them before upgrading.
 
+### Behavior changes
+
+* All the worker instances of a flow are now started. In 2.x only the first instance actually ran, regardless of the `instances` worker option. If a flow sets `instances` greater than 1, its jobs are now worked concurrently by that many instances: make sure that the worker can safely run in parallel (shared files or resources, rate-limited APIs, processing order), or set `instances` to 1.
+* Each production run (a repeat interval, a cron tick or an HTTP request) now has its own batch of jobs. If the producer fails, the jobs it produced before the error are still queued at the end of that run. In 2.x they stayed in a batch shared by the whole flow and were only queued by a later run.
+
 ### Logging
 
 * Custom Monolog handlers, formatters and processors registered in your configuration must be compatible with Monolog 3: log records are `Monolog\LogRecord` objects instead of arrays, and levels are `Monolog\Level` enum cases.

@@ -92,10 +92,6 @@ final class ProducerInstance implements ProducerInstanceInterface
                     Assert::integer($enqueuedCount);
                     $jobsCount += $enqueuedCount;
                 }
-
-                $flushedCount = yield $batchManager->flush();
-                Assert::integer($flushedCount);
-                $jobsCount += $flushedCount;
             } catch (\Throwable $error) {
                 $this->logger->error(
                     'An error occurred producing/queueing jobs.',
@@ -106,6 +102,21 @@ final class ProducerInstance implements ProducerInstanceInterface
                     ]
                 );
             }
+
+            try {
+                $flushedCount = yield $batchManager->flush();
+                Assert::integer($flushedCount);
+                $jobsCount += $flushedCount;
+            } catch (\Throwable $error) {
+                $this->logger->error(
+                    'An error occurred queueing the last batch of produced jobs.',
+                    [
+                        'producer' => \get_class($this->producer),
+                        'error' => $error->getMessage(),
+                    ]
+                );
+            }
+
             return $jobsCount;
         });
     }

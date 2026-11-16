@@ -54,13 +54,16 @@ final class BatchManager implements BatchManagerInterface
     public function flush(): Promise
     {
         return call(function () {
-            $jobsCount = 0;
-            if (!empty($this->batch)) {
-                $jobsCount = yield $this->queueBackend->enqueueJobs($this->batch);
-                $this->batch = [];
+            if ($this->batch === []) {
+                return 0;
             }
 
-            return $jobsCount;
+            // The batch is emptied before enqueueing because a failed enqueueJobs() may have already put some of the
+            // jobs in the queue, and retrying them would queue those jobs twice
+            $jobs = $this->batch;
+            $this->batch = [];
+
+            return yield $this->queueBackend->enqueueJobs($jobs);
         });
     }
 }

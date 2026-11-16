@@ -22,6 +22,9 @@ final class FakeQueueBackend implements QueueBackendInterface
     /** @var JobInterface[] */
     public array $dequeuedJobs = [];
 
+    /** @var JobInterface[] */
+    public array $enqueuedJobs = [];
+
     /** @var Deferred<null> */
     private Deferred $drained;
 
@@ -87,6 +90,8 @@ final class FakeQueueBackend implements QueueBackendInterface
 
     public function enqueueJobs(array $jobs): Promise
     {
+        array_push($this->enqueuedJobs, ...array_values($jobs));
+
         return new Success(count($jobs));
     }
 
