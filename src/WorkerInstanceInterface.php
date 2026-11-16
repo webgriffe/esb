@@ -6,15 +6,13 @@ namespace Webgriffe\Esb;
 
 use Amp\Promise;
 
+/**
+ * @internal
+ */
 interface WorkerInstanceInterface
 {
-    /**
-     * @return Promise<void>
-     */
+    /** @return Promise<void> */
     public function boot(): Promise;
 
-    /**
-     * @return WorkerInterface
-     */
     public function getWorker(): WorkerInterface;
 }
