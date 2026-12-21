@@ -6,7 +6,7 @@ final class DateTimeBuilderStub implements DateTimeBuilderInterface
 {
     public static $forcedNow;
 
-    public function build($time = 'now', \DateTimeZone $timezone = null): \DateTime
+    public function build($time = 'now', ?\DateTimeZone $timezone = null): \DateTime
     {
         if (self::$forcedNow) {
             $dateTime = new \DateTime(self::$forcedNow, $timezone);
