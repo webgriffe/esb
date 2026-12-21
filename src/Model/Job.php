@@ -20,9 +20,9 @@ final class Job implements JobInterface
      * @param array<string, mixed> $payloadData
      * @param array<JobEventInterface> $events
      *
-     * TODO:    $events and $uuid constructor argument shouldn't be set by ProducerInterface implementations.
-     *          They are declared as constructor arguments because the Serializer should be able to set them when
-     *          deserializing/denormalizing Jobs.
+     * TODO:    $events, $uuid and $beanstalkId constructor arguments shouldn't be set by ProducerInterface
+     *          implementations. They are declared as constructor arguments because the Serializer should be able
+     *          to set them when deserializing/denormalizing Jobs.
      *          Maybe we need to change the design of this?
      */
     public function __construct(
@@ -31,7 +31,8 @@ final class Job implements JobInterface
         int $delay = 0,
         int $priority = 0,
         private array $events = [],
-        ?string $uuid = null
+        ?string $uuid = null,
+        private ?int $beanstalkId = null
     ) {
         if ($uuid === null) {
             $uuid = Uuid::uuid1()->toString();
@@ -102,5 +103,18 @@ final class Job implements JobInterface
         }
 
         return array_slice($this->events, -1)[0];
+    }
+
+    /**
+     * The Beanstalk job id currently backing this Job, if it is still sitting in (or being worked from) a tube.
+     */
+    public function getBeanstalkId(): ?int
+    {
+        return $this->beanstalkId;
+    }
+
+    public function setBeanstalkId(int $beanstalkId): void
+    {
+        $this->beanstalkId = $beanstalkId;
     }
 }

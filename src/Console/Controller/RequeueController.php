@@ -45,12 +45,15 @@ class RequeueController extends AbstractController
             yield $this->getElasticsearch()->indexJob($job, $flow);
 
             yield $this->beanstalkClient->use($flow);
+            /** @var int $jobBeanstalkId */
             $jobBeanstalkId = yield $this->beanstalkClient->put(
                 $job->getUuid(),
                 $job->getTimeout(),
                 $job->getDelay(),
                 $job->getPriority()
             );
+            // Partial update only: a worker may have already reserved the Job and indexed new events.
+            yield $this->getElasticsearch()->updateJobsBeanstalkId([$job->getUuid() => $jobBeanstalkId], $flow);
 
             $this->logger->info(
                 'Successfully re-queued a Job',

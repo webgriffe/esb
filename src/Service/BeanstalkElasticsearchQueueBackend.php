@@ -135,6 +135,7 @@ final class BeanstalkElasticsearchQueueBackend implements QueueBackendInterface
                 throw new JobNotFoundException($jobUuid, 0, $exception);
             }
 
+            $job->setBeanstalkId($jobBeanstalkId);
             $this->saveJobBeanstalkId($job, $jobBeanstalkId);
 
             return $job;
@@ -261,13 +262,19 @@ final class BeanstalkElasticsearchQueueBackend implements QueueBackendInterface
                 }
             }
 
+            $beanstalkIdsByUuid = [];
             foreach ($jobs as $singleJob) {
-                yield $this->beanstalkClient->put(
+                $jobBeanstalkId = yield $this->beanstalkClient->put(
                     $singleJob->getUuid(),
                     $singleJob->getTimeout(),
                     $singleJob->getDelay(),
                     $singleJob->getPriority()
                 );
+                Assert::integer($jobBeanstalkId);
+                $beanstalkIdsByUuid[$singleJob->getUuid()] = $jobBeanstalkId;
+                if ($singleJob instanceof Job) {
+                    $singleJob->setBeanstalkId($jobBeanstalkId);
+                }
                 $this->logger->info(
                     'Successfully enqueued a new Job',
                     [
@@ -276,6 +283,29 @@ final class BeanstalkElasticsearchQueueBackend implements QueueBackendInterface
                         'payload_data' => NonUtf8Cleaner::clean($singleJob->getPayloadData())
                     ]
                 );
+            }
+
+            // Store each Job's Beanstalk id so it can later be cancelled (deleted from the tube) while still unreserved.
+            // Only the id is updated: workers may already have reserved and updated some of these Jobs in the meantime.
+            $updateResult = yield $this->elasticSearch->updateJobsBeanstalkId(
+                $beanstalkIdsByUuid,
+                $this->flowConfig->getTube()
+            );
+            Assert::isArray($updateResult);
+            if (($updateResult['errors'] ?? null) === true) {
+                Assert::keyExists($updateResult, 'items');
+                Assert::isArray($updateResult['items']);
+                foreach ($updateResult['items'] as $item) {
+                    $itemStatusCode = is_array($item) && is_array($item['update'] ?? null)
+                        ? ($item['update']['status'] ?? null)
+                        : null;
+                    if (!is_int($itemStatusCode) || !$this->isSuccessfulStatusCode($itemStatusCode)) {
+                        $this->logger->warning(
+                            'Could not store the Beanstalk id of a Job in ElasticSearch, it will not be cancellable',
+                            ['bulk_update_response_item' => $item]
+                        );
+                    }
+                }
             }
 
             // Return the number of jobs that were actually enqueued

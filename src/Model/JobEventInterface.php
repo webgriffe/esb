@@ -12,6 +12,7 @@ use Symfony\Component\Serializer\Annotation\DiscriminatorMap;
     'worked' => WorkedJobEvent::class,
     'errored' => ErroredJobEvent::class,
     'requeued' => RequeuedJobEvent::class,
+    'cancelled' => CancelledJobEvent::class,
 ])]
 interface JobEventInterface
 {

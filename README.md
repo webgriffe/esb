@@ -315,9 +315,13 @@ Contributing
 
 To contribute simply fork this repository, do your changes and then propose a pull request.
 
-We recommend to use Docker. Indeed a [`docker-compose.yml`](https://github.com/webgriffe/esb/blob/master/docker-compose.yml) file is provided.
+We recommend to use Docker. Indeed a [`compose.yaml`](https://github.com/webgriffe/esb/blob/master/compose.yaml) file is provided.
 
 Just copy the `.env.dist` file to `.env` and adjust the environment variables values according to your environment.
+
+```bash
+cp .env.dist .env
+```
 
 For example, to **run the entire test suite** (Easy Coding Standard, PHPStan and PHPUnit) you can simply run:
 
@@ -331,7 +335,7 @@ Or to only run PHPUnit tests you can use:
 docker-compose run php vendor/bin/phpunit
 ```
 
-The test suite reads the following environment variables, which are already set in the provided [`docker-compose.yml`](https://github.com/webgriffe/esb/blob/master/docker-compose.yml) file through the `.env` file:
+The test suite reads the following environment variables, which are already set in the provided [`compose.yaml`](https://github.com/webgriffe/esb/blob/master/compose.yaml) file through the `.env` file:
 
 * `ESB_BEANSTALKD_URL`: the connection URL of the Beanstalkd instance;
 * `ES_BASE_URI`: the base URL of the Elasticsearch instance;
@@ -342,10 +346,22 @@ If you run the tests outside Docker you must set them yourself.
 
 **Warning:** the test suite deletes all the indices of the Elasticsearch instance it connects to, so never point it to an instance holding data you want to keep.
 
-You can also run an instance of the ESB locally using Docker. You must create an `esb.yml` configuration file in the root directory and then run:
+You can also run an instance of the ESB locally using Docker. You must create an `esb.yml` configuration file starting from the sample provided:
+
+```bash
+cp esb.yml.dist esb.yml
+```
+
+Then in the root directory run:
 
 ```bash
 docker-compose up
+```
+
+If you don't have changed any port you will access your dashboard at:
+
+```bash
+open 127.0.0.1:8080
 ```
 
 License
