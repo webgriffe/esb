@@ -39,7 +39,7 @@ final class DummyFilesystemRepeatProducer implements RepeatProducerInterface
     {
         return new Producer(function (callable $emit) {
             if (!(yield File\isDirectory($this->directory))) {
-                if (!(yield File\createDirectory($this->directory)) && !(yield File\isDirectory($this->directory))) {   // @phpstan-ignore-line
+                if (!(yield File\createDirectory($this->directory)) && !(yield File\isDirectory($this->directory))) {
                     throw new \RuntimeException(sprintf('Directory "%s" was not created', $this->directory));
                 }
             }
