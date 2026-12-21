@@ -29,7 +29,7 @@ final class DummyFilesystemRepeatProducer implements RepeatProducerInterface
      */
     private $produceDelay;
 
-    public function __construct(string $directory, int $interval = 1, int $produceDelay = null)
+    public function __construct(string $directory, int $interval = 1, ?int $produceDelay = null)
     {
         $this->directory = $directory;
         $this->interval = $interval;
