@@ -34,6 +34,7 @@
         "symfony/property-info": "^6.4",
         "ramsey/uuid": "^4.7",
         "webgriffe/amp-elasticsearch": "^2.4",
+        "amphp/http-client": "^4.6",
         "pagerfanta/pagerfanta": "^4.0",
         "symfony/deprecation-contracts": "^3.0",
         "amphp/http-server-form-parser": "^1.1"
@@ -56,7 +57,6 @@
         "amphp/phpunit-util": "^1.0",
         "pda/pheanstalk": "^5.0",
         "mikey179/vfsstream": "^1.6.11",
-        "amphp/http-client": "^4.6",
         "phpstan/phpstan": "^2.3",
         "symplify/easy-coding-standard": "^13.0",
         "phpstan/phpstan-symfony": "^2.0",
