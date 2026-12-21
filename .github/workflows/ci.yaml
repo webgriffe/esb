@@ -84,6 +84,7 @@ jobs:
         run: sudo bash ./upload-textfiles "/var/log/elasticsearch/*.log"
 
       - name: Install roave/backward-compatibility-check.
+        if: ${{ matrix.php == '8.4' }}
         run: |
           # Install BC check tool in separate directory to avoid dependency conflicts 
           mkdir -p test-tools/bc-check
