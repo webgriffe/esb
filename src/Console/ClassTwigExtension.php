@@ -7,6 +7,9 @@ namespace Webgriffe\Esb\Console;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
+/**
+ * @internal
+ */
 final class ClassTwigExtension extends AbstractExtension
 {
     public function getFunctions(): array

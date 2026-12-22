@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Webgriffe\Esb\Console\Controller;
 
-use function Amp\call;
 use Amp\Http\Server\Request;
 use Amp\Http\Server\Response;
 use Amp\Http\Status;
 use Amp\Promise;
 use Webgriffe\Esb\Model\CancelledJobEvent;
 use Webgriffe\Esb\Model\Job;
+use Webgriffe\Esb\Model\JobInterface;
 use Webgriffe\Esb\Model\WorkedJobEvent;
+use Webmozart\Assert\Assert;
+
+use function Amp\call;
 
 /**
  * @internal
@@ -25,6 +28,7 @@ class JobController extends AbstractController
     {
         return call(function () use ($jobId, $flow, $request) {
             $job = yield $this->getElasticsearch()->fetchJob($jobId, $flow);
+            Assert::isInstanceOf($job, JobInterface::class);
 
             $queryParams = [];
             parse_str($request->getUri()->getQuery(), $queryParams);

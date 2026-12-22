@@ -6,7 +6,6 @@ namespace Webgriffe\Esb\Console\Controller;
 
 use Amp\Beanstalk\BeanstalkClient;
 use Amp\Beanstalk\NotFoundException;
-use function Amp\call;
 use Amp\Http\Server\Request;
 use Amp\Http\Server\Response;
 use Amp\Promise;
@@ -16,6 +15,7 @@ use Webgriffe\Esb\FlowManager;
 use Webgriffe\Esb\Model\CancelledJobEvent;
 use Webgriffe\Esb\Model\Job;
 use Webgriffe\Esb\Service\ElasticSearch;
+use function Amp\call;
 
 /**
  * @internal

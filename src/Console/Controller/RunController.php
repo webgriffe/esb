@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Webgriffe\Esb\Console\Controller;
 
-use function Amp\call;
 use Amp\Http\Server\Request;
 use Amp\Http\Server\Response;
 use Amp\Http\Status;
@@ -13,6 +12,8 @@ use Psr\Log\LoggerInterface;
 use Twig\Environment;
 use Webgriffe\Esb\FlowManager;
 use Webgriffe\Esb\Service\ElasticSearch;
+use Webmozart\Assert\Assert;
+use function Amp\call;
 
 /**
  * @internal
@@ -53,6 +54,7 @@ class RunController extends AbstractController
                 }
 
                 $jobsCount = yield $flowObject->getProducerInstance()->produceAndQueueJobs();
+                Assert::integer($jobsCount);
                 $this->logger->info(
                     'Manually ran a flow\'s producer from the web console',
                     ['flow' => $flow, 'produced_jobs' => $jobsCount]

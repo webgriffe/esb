@@ -18,10 +18,10 @@ class CleanOldJobsTest extends KernelTestCase
     /**
      * @test
      */
-    public function itDoesNothingIfThereAreNoOldJobs()
+    public function itDoesNothingIfThereAreNoOldJobs(): void
     {
         self::createKernel([]);
-        $container = self::$kernel->getContainer();
+        $container = self::kernel()->getContainer();
 
         /** @var ElasticSearch $esService */
         $esService = $container->get(ElasticSearch::class);
@@ -32,16 +32,16 @@ class CleanOldJobsTest extends KernelTestCase
         $worker = new CleanOldJobs($esService->getClient(), 30);
         wait($worker->work(new Job([])));
 
-        $this->assertNotNull(wait($esService->fetchJob($oldJob->getUuid(), self::INDEX_NAME)));
+        $this->assertNotNull(wait($esService->fetchJob($oldJob->getUuid(), self::INDEX_NAME))); // @phpstan-ignore-line
     }
 
     /**
      * @test
      */
-    public function itDeletesOldJobs()
+    public function itDeletesOldJobs(): void
     {
         self::createKernel([]);
-        $container = self::$kernel->getContainer();
+        $container = self::kernel()->getContainer();
 
         /** @var ElasticSearch $esService */
         $esService = $container->get(ElasticSearch::class);
