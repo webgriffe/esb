@@ -53,10 +53,12 @@ The framework still runs on [Amp](https://amphp.org/) version 2: producers and w
 * All the worker instances of a flow are now started. In 2.x only the first instance actually ran, regardless of the `instances` worker option. If a flow sets `instances` greater than 1, its jobs are now worked concurrently by that many instances: make sure that the worker can safely run in parallel (shared files or resources, rate-limited APIs, processing order), or set `instances` to 1.
 * Each production run (a repeat interval, a cron tick or an HTTP request) now has its own batch of jobs. If the producer fails, the jobs it produced before the error are still queued at the end of that run. In 2.x they stayed in a batch shared by the whole flow and were only queued by a later run.
 * New jobs are stored in Elasticsearch with the bulk `create` action instead of `index`. A job whose UUID already exists in the index, for example because two production runs produced the same UUID at the same time, no longer overwrites the existing one: it is logged as not indexed and it is not queued.
+* If Elasticsearch is unavailable (connection error, timeout or 5xx response) when a worker fetches its next job, the job goes back to the queue and the ESB process stops with an error. In 2.x the job was buried and the ESB kept running. Make sure that a process manager (for example systemd or Supervisor) restarts the ESB when it stops. Jobs that cannot be fetched for other reasons are still buried.
 
 ### Logging
 
 * Custom Monolog handlers, formatters and processors registered in your configuration must be compatible with Monolog 3: log records are `Monolog\LogRecord` objects instead of arrays, and levels are `Monolog\Level` enum cases.
+* The `setMaxDepth()` method of the Monolog normalizer formatters (for example `JsonFormatter` and `LineFormatter`) is now `setMaxNormalizeDepth()`. Update any `calls` to it in your `esb.yml`.
 * Prefer level names (for example `'debug'` or `'warning'`) over the `Monolog\Logger::*` constants when you pass a level to a handler: the constants still work but are deprecated in Monolog 3.
 * Your own PSR-3 logger implementations, if any, must implement the `psr/log` 2 or 3 interface, which has typed method signatures.
 
